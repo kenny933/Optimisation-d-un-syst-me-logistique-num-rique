@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Répartition des requêtes</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; background: #f6f7fb; }
+    h1 { margin-bottom: 12px; }
+    .card { background: #fff; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .section-title { margin-top: 0; margin-bottom: 8px; }
+    button { padding: 10px 16px; border: none; background: #2d6cdf; color: #fff; border-radius: 6px; cursor: pointer; }
+    button:hover { background: #1f54b5; }
+    table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+    th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: center; }
+    th { background: #f0f2f7; }
+    img { max-width: 100%; height: auto; }
+    .error { color: #c62828; font-weight: bold; }
+  </style>
+</head>
+<body>
+ 
+
+  <h1>Données </h1>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+
+    <div class="card">
+      <h3 class="section-title">Demande par région</h3>
+      <div class="grid">
+        <div>{{ form.demande_R1.label_tag }} {{ form.demande_R1 }}</div>
+        <div>{{ form.demande_R2.label_tag }} {{ form.demande_R2 }}</div>
+        <div>{{ form.demande_R3.label_tag }} {{ form.demande_R3 }}</div>
+        <div>{{ form.demande_R4.label_tag }} {{ form.demande_R4 }}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="section-title">Capacités maximales des centres</h3>
+      <div class="grid">
+        <div>{{ form.capacite_C1.label_tag }} {{ form.capacite_C1 }}</div>
+        <div>{{ form.capacite_C2.label_tag }} {{ form.capacite_C2 }}</div>
+        <div>{{ form.capacite_C3.label_tag }} {{ form.capacite_C3 }}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="section-title">Coûts unitaires de traitement</h3>
+      <table>
+        <tr>
+          <th>Centre \ Région</th><th>R1</th><th>R2</th><th>R3</th><th>R4</th>
+        </tr>
+        <tr>
+          <th>C1</th>
+          <td>{{ form.cout_C1_R1 }}</td>
+          <td>{{ form.cout_C1_R2 }}</td>
+          <td>{{ form.cout_C1_R3 }}</td>
+          <td>{{ form.cout_C1_R4 }}</td>
+        </tr>
+        <tr>
+          <th>C2</th>
+          <td>{{ form.cout_C2_R1 }}</td>
+          <td>{{ form.cout_C2_R2 }}</td>
+          <td>{{ form.cout_C2_R3 }}</td>
+          <td>{{ form.cout_C2_R4 }}</td>
+        </tr>
+        <tr>
+          <th>C3</th>
+          <td>{{ form.cout_C3_R1 }}</td>
+          <td>{{ form.cout_C3_R2 }}</td>
+          <td>{{ form.cout_C3_R3 }}</td>
+          <td>{{ form.cout_C3_R4 }}</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3 class="section-title">Contraintes supplémentaires (partie F)</h3>
+      <div class="grid">
+        <div>{{ form.ratio_max_centre.label_tag }} {{ form.ratio_max_centre }}</div>
+        <div>{{ form.reserve_capacite_pct.label_tag }} {{ form.reserve_capacite_pct }}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="section-title">Scénario B -analyse de sensibilité (Partie E)</h3>
+      <div class="grid">
+        <div>{{ form.scenarioB_demande_pct.label_tag }} {{ form.scenarioB_demande_pct }}</div>
+        <div>{{ form.scenarioB_capacite_pct.label_tag }} {{ form.scenarioB_capacite_pct }}</div>
+        <div>{{ form.scenarioB_cout_pct.label_tag }} {{ form.scenarioB_cout_pct }}</div>
+      </div>
+    </div>
+
+    <button type="submit">Optimiser</button>
+  </form>
+
+  {% if solution %}
+    <div class="card">
+      <h2>Scénario A -base (partie D)</h2>
+      <p>Coût total : {{ cout_total }}</p>
+      <p>Réserve capacité : {{ reserve_capacite_pct }}% — Part max par centre : {{ ratio_max_centre }}</p>
+      <h3>Répartition des flux</h3>
+      <img src="data:image/png;base64,{{ flux_png }}" />
+      <h3>Utilisation des capacités</h3>
+      <img src="data:image/png;base64,{{ cap_png }}" />
+    </div>
+
+    <div class="card">
+      <h2>Scénario B -sensibilité(partie E)</h2>
+      <p>Coût total : {{ cout_b }}</p>
+      <h3>Répartition des flux</h3>
+      <img src="data:image/png;base64,{{ flux_png_b }}" />
+      <h3>Utilisation des capacités</h3>
+      <img src="data:image/png;base64,{{ cap_png_b }}" />
+      <h3>Réusultat (scénario B)</h3>
+      <table>
+        <tr><th>Centre</th><th>Région</th><th>Flux</th></tr>
+        {% for pair, val in solution_b.items %}
+          <tr>
+            <td>{{ pair.0 }}</td>
+            <td>{{ pair.1 }}</td>
+            <td>{{ val }}</td>
+          </tr>
+        {% endfor %}
+        <tr><th colspan="2">Coût total</th><th>{{ cout_b }}</th></tr>
+      </table>
+      <p><a download="scenario_B.csv" href="{{ csv_uri_B }}">Télécharger CSV (B)</a></p>
+    </div>
+
+    <div class="card">
+      <h2>Analyse de sensibilité (coûts optimaux)</h2>
+      <table>
+        <tr><th>Variation</th><th>Coût optimal</th></tr>
+        {% for label, val in variations %}
+          <tr><td>{{ label }}</td><td>{{ val }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Résultat (scénario A)</h3>
+      <table>
+        <tr><th>Centre</th><th>Région</th><th>Flux</th></tr>
+        {% for pair, val in solution.items %}
+          <tr>
+            <td>{{ pair.0 }}</td>
+            <td>{{ pair.1 }}</td>
+            <td>{{ val }}</td>
+          </tr>
+        {% endfor %}
+        <tr><th colspan="2">Coût total</th><th>{{ cout_total }}</th></tr>
+      </table>
+      <p><a download="scenario_A.csv" href="{{ csv_uri_A }}">Télécharger CSV (A)</a></p>
+    
+    </div>
+  {% endif %}
+</body>
+</html>

@@ -1,0 +1,35 @@
+1) installation dépendance
+
+python 3.14.0
+création et activation d'un variable d'environnemenrt :
+  -python -m venv .venv
+  -.\.venv\Scripts\activate
+
+pip install django pulp matplotlib plotly pandas
+
+2) lancement de l'application 
+python manage.py migrate
+python manage.py runserver
+```
+Ouvrir http://127.0.0.1:8000/
+
+3) technologie IHM 
+Django
+Graphiques générés côté serveur (matplotlib) 
+Téléchargements CSV via data URIs 
+
+
+4) Fonctionnalités implémentées
+- Modèle LP d'affectation : variables x[c,r] ≥ 0, satisfaction des demandes, capacités des centres, minimisation du coût total.
+- Scénarios :
+  - Scénario A (base).
+  - Scénario B (sensibilité) avec facteurs % sur demandes/capacités/coûts.
+- Analyse de sensibilité rapide : +10 % sur capacités, demandes, coûts.
+- Contraintes supplémentaires : part maximale par centre, réserve de capacité (%).
+- IHM ergonomique : formulaires pour données et contraintes, résultats affichés (coûts, flux, capacités), comparaison A/B.
+- Visualisation : graphique de répartition des flux, graphique d'utilisation des capacités.
+- Export : tableau des flux et liens de téléchargement CSV pour A et B, version brute CSV affichée.
+- Validation : refuse valeurs négatives, vérifie dimensions et champs manquants, messages d'erreur en cas d'infeasibilité.
+
+Justification du Solveur (PulP + CBC)
+ PuLP fournit une API simple pour modéliser en Python et appelle CBC, un solveur LP/ILP open-source inclus (pas de licence payante).
